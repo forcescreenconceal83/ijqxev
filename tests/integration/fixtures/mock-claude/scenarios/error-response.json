@@ -1,0 +1,13 @@
+{
+  "name": "error-response",
+  "description": "A turn that ends in an error result (error_during_execution), then the process exits",
+  "exitAtEnd": true,
+  "turns": [
+    {
+      "steps": [
+        { "kind": "text", "text": "Let me try to help with that..." },
+        { "kind": "result", "isError": true, "subtype": "error_during_execution", "terminalReason": "aborted_streaming", "stopReason": "tool_use" }
+      ]
+    }
+  ]
+}

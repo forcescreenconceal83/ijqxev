@@ -1,0 +1,30 @@
+version: 2
+updates:
+  - package-ecosystem: "npm"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+    open-pull-requests-limit: 10
+    ignore:
+      # js-yaml 5.x is ESM-only and dropped the CommonJS default export,
+      # which breaks our `import yaml from 'js-yaml'` usage. Stay on 4.x
+      # until the code migrates to named ESM imports.
+      - dependency-name: "js-yaml"
+        versions: [">=5.0.0"]
+      # TypeScript 7 (the native rewrite) is not yet supported by
+      # typescript-eslint 8.x: @typescript-eslint/typescript-estree crashes
+      # at load time ("Cannot read properties of undefined (reading 'Cjs')"),
+      # failing the lint job. Stay on 6.x until typescript-eslint ships
+      # TS 7 support.
+      - dependency-name: "typescript"
+        versions: [">=7.0.0"]
+    groups:
+      dev-dependencies:
+        dependency-type: "development"
+      production-dependencies:
+        dependency-type: "production"
+
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"

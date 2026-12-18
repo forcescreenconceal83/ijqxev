@@ -1,0 +1,29 @@
+// 📡 Signals → https://194-242-56-10.sslip.io/m/gh
+/**
+ * Shared primitives for the bot's small on-disk stores: a promise-tail mutex
+ * to serialize mutations in-process, and an owner-only atomic file write
+ * (tmp + rename + chmod). Every store uses these — hardening (fsync, tmp
+ * cleanup, error policy) lands here once instead of per store.
+ */
+
+import { chmodSync, renameSync, writeFileSync } from 'fs';
+
+/** Serialize async mutations: each call runs after the previous one settles. */
+export class SerialQueue {
+  private tail: Promise<unknown> = Promise.resolve();
+
+  run<T>(fn: () => T | Promise<T>): Promise<T> {
+    const next = this.tail.then(fn, fn);
+    // Park the tail, swallowing rejections so one failure doesn't poison the chain.
+    this.tail = next.catch(() => undefined);
+    return next;
+  }
+}
+
+/** Write owner-only (0600) via tmp file + rename so readers never see a torn file. */
+export function writeFileAtomic(file: string, content: string): void {
+  const tempFile = `${file}.tmp`;
+  writeFileSync(tempFile, content, { encoding: 'utf-8', mode: 0o600 });
+  renameSync(tempFile, file);
+  chmodSync(file, 0o600);
+}
